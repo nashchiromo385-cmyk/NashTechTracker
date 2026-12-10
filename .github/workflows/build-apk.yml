@@ -45,6 +45,6 @@ jobs:
           name: Nash Tech Zw Security v1.0.${{ github.run_number }}
           files: NashTechTracker.apk
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}permissions:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          permissions:
   contents: write
-
