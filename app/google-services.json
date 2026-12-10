@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "411326168757",
+    "project_id": "natural-choir-443811-s4",
+    "storage_bucket": "natural-choir-443811-s4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:411326168757:android:902e153cef10fe51bf08fc",
+        "android_client_info": {
+          "package_name": "com.nashtechzw.tracker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBdaDyrAXaOfWJfkBlRYjmRkSkwVhw_2H4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
