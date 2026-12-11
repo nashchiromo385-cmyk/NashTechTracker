@@ -46,6 +46,85 @@ class MainActivity : AppCompatActivity() {
 
             prefs.edit().putString("pairing_code", code).apply()
             tvStatus.text = "Status: Connecting to Nash Tech Zw..."
+package com.nashtechzw.tracker
+
+import android.Manifest
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import com.google.firebase.database.FirebaseDatabase
+import com.nashtechzw.tracker.security.SimMonitor
+
+class MainActivity : AppCompatActivity() {
+
+    private val requiredSecurityPermissions by lazy {
+        buildList {
+            add(Manifest.permission.READ_PHONE_STATE)
+            add(Manifest.permission.RECEIVE_SMS)
+            add(Manifest.permission.SEND_SMS)
+            add(Manifest.permission.ACCESS_FINE_LOCATION)
+            add(Manifest.permission.ACCESS_COARSE_LOCATION)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }.toTypedArray()
+    }
+
+    private var pendingDeviceIdForSimLock: String? = null
+
+    private val permissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { _ ->
+        val deviceId = pendingDeviceIdForSimLock
+        pendingDeviceIdForSimLock = null
+        if (deviceId != null && hasPhoneStatePermission()) {
+            SimMonitor(this).saveAuthorizedSims(deviceId)
+        }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Keep your existing layout & setup code here
+    }
+
+    private fun hasPhoneStatePermission(): Boolean {
+        return ContextCompat.checkSelfPermission(
+            this, Manifest.permission.READ_PHONE_STATE
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    /**
+     * Call this when the user completes device registration / saves their security PIN.
+     * Example PIN format for SMS recovery: NASHTRACK#LOC#1234
+     */
+    fun activateSecuritySetup(deviceId: String, ownerPin: String) {
+        val cleanDeviceId = deviceId.trim()
+        val cleanPin = ownerPin.trim()
+        if (cleanDeviceId.isEmpty() || cleanPin.isEmpty()) return
+
+        val prefs = getSharedPreferences("nash_tracker_prefs", Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("device_id", cleanDeviceId)
+            .putString("owner_pin", cleanPin)
+            .apply()
+
+        // Optional: store PIN metadata or security status in Firebase
+        FirebaseDatabase.getInstance().reference
+            .child("devices").child(cleanDeviceId).child("security")
+            .child("smsPinConfigured").setValue(true)
+
+        if (hasPhoneStatePermission()) {
+            SimMonitor(this).saveAuthorizedSims(cleanDeviceId)
+        } else {
+            pendingDeviceIdForSimLock = cleanDeviceId
+            permissionLauncher.launch(requiredSecurityPermissions)
+        }
+    }
+}
 
             val dbRef = FirebaseDatabase.getInstance().getReference("devices/$code")
             dbRef.child("pairedAt").setValue(System.currentTimeMillis())
