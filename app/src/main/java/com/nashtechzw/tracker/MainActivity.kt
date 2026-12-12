@@ -1,3 +1,4 @@
+NASH TECH ZIM, [12/12/2026 10:18]
 package com.nashtechzw.tracker
 
 import android.Manifest
@@ -71,10 +72,11 @@ class MainActivity : AppCompatActivity() {
 
             val dbRef = FirebaseDatabase.getInstance().getReference("devices/$code")
             dbRef.child("pairedAt").setValue(System.currentTimeMillis())
-            dbRef.child("model").setValue("${Build.MANUFACTURER}${Build.MODEL}")
+            dbRef.child("model").setValue("${Build.MANUFACTURER} ${Build.MODEL}")
             dbRef.child("status").setValue("active")
 
             requestNeededPermissions()
+            activateSecuritySetup(code, "1234")
         }
     }
 
@@ -84,4 +86,62 @@ class MainActivity : AppCompatActivity() {
         ) == PackageManager.PERMISSION_GRANTED
     }
 
-    private fun requestNeededPermissions
+    private fun requestNeededPermissions() {
+        val needed = mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            needed.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+
+        val missing = needed.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+
+        if (missing.isEmpty()) {
+            startTrackingIfPaired()
+        } else {
+            permissionLauncher.launch(missing.toTypedArray())
+        }
+    }
+
+NASH TECH ZIM, [12/12/2026 10:18]
+private fun startTrackingIfPaired() {
+        val prefs = getSharedPreferences("nashtech_prefs", MODE_PRIVATE)
+        val code = prefs.getString("pairing_code", null)
+        if (!code.isNullOrBlank()) {
+            val serviceIntent = Intent(this, TrackingService::class.java).apply {
+                putExtra("pairing_code", code)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(serviceIntent)
+            } else {
+                startService(serviceIntent)
+            }
+            findViewById<TextView>(R.id.tvStatus).text = "Status: Protected ($code)"
+        }
+    }
+
+    fun activateSecuritySetup(deviceId: String, ownerPin: String) {
+        val cleanDeviceId = deviceId.trim()
+        val cleanPin = ownerPin.trim()
+        if (cleanDeviceId.isEmpty() || cleanPin.isEmpty()) return
+
+        getSharedPreferences("nash_tracker_prefs", Context.MODE_PRIVATE).edit()
+            .putString("device_id", cleanDeviceId)
+            .putString("owner_pin", cleanPin)
+            .apply()
+
+        FirebaseDatabase.getInstance().reference
+            .child("devices").child(cleanDeviceId).child("security")
+            .child("smsPinConfigured").setValue(true)
+
+        if (hasPhoneStatePermission()) {
+            SimMonitor(this).saveAuthorizedSims(cleanDeviceId)
+        } else {
+            pendingDeviceIdForSimLock = cleanDeviceId
+            permissionLauncher.launch(requiredSecurityPermissions)
+        }
+    }
+}
