@@ -1,4 +1,3 @@
-NASH TECH ZIM, [12/12/2026 10:18]
 package com.nashtechzw.tracker
 
 import android.Manifest
@@ -106,8 +105,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-NASH TECH ZIM, [12/12/2026 10:18]
-private fun startTrackingIfPaired() {
+    private fun startTrackingIfPaired() {
         val prefs = getSharedPreferences("nashtech_prefs", MODE_PRIVATE)
         val code = prefs.getString("pairing_code", null)
         if (!code.isNullOrBlank()) {
